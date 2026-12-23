@@ -61,6 +61,9 @@ export function createSyncHandler(proxy, log) {
 
 /**
  * 把两个路由绑定到 Harness，卸载时由 effect 自动解除注册。
+ *
+ * 两条路由只服务已登录的 Harness 页面，显式要求 Harness 校验访问身份，
+ * 避免浏览器里的其他网页读取代理地址或提交登录凭据。
  * @param {object} scope 提供 webServer 和 effect 的 Cordis 作用域。
  * @param {object} proxy 代理实例。
  * @param {(level: string, message: string) => void} log 日志函数。
@@ -68,10 +71,10 @@ export function createSyncHandler(proxy, log) {
  */
 export function registerHostRoutes(scope, proxy, log) {
   scope.effect(() => scope.webServer.register({
-    kind: 'exact', path: STATUS_ROUTE, resource: createStatusResource(proxy),
+    kind: 'exact', path: STATUS_ROUTE, auth: 'required', resource: createStatusResource(proxy),
   }), 'deepseek-chat: status route');
   scope.effect(() => scope.webServer.register({
-    kind: 'exact', path: HOST_SYNC_ROUTE,
+    kind: 'exact', path: HOST_SYNC_ROUTE, auth: 'required',
     // resource 只接收 GET/HEAD；登录态提交需要 POST，所以使用原始 handler。
     handler: createSyncHandler(proxy, log),
   }), 'deepseek-chat: sync route');

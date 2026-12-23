@@ -94,6 +94,9 @@ npm run dev -- 0
 `POST /__ds/sync` 提交的备用路径；独立开发代理也使用这个接口。凭据经过本机 Host，后续访问
 DeepSeek 上游时会用于正常鉴权。同步本身不直接改 Cookie 罐，接口也不提供凭据读取功能。
 
+Harness 同源的 `GET /plugins/deepseek-chat/status` 和 `POST /plugins/deepseek-chat/sync` 在注册时
+都显式声明 `auth: 'required'`，由 Harness 检查访问身份；只有已登录 Harness 的页面能使用它们。
+
 代理为每份待同步项生成随机 `syncId`，发出带注入脚本的 HTML 后继续保留凭据。只有脚本成功写入
 `localStorage`，才会向 `POST /__ds/sync/ack` 发送 JSON 确认体 `{ "syncId": "本次同步标识" }`。
 代理核对它与当前待同步项的 `syncId` 一致后，才清理对应凭据和状态文件。
@@ -145,11 +148,12 @@ DeepSeek 上游时会用于正常鉴权。同步本身不直接改 Cookie 罐，
 `engines.node` 指定 Node.js `>=20`。`engines.dsh` 声明兼容的 Harness 版本范围：
 
 ```text
->=0.2.1-rc.1 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0
+^0.3.0-rc.4
 ```
 
-`||` 表示满足任一段范围即可；这不是自动支持所有未来版本的承诺。改动 Harness API 后，
-应先在目标版本验证，再调整版本范围。
+当前按 DeepSeek Harness 0.3.0-rc.4 验证，`^0.3.0-rc.4` 覆盖 0.3.x，不会自动接受 0.4.0。
+0.3 的 WebServer 路由默认要求访问认证，本插件也显式声明 `auth: 'required'`，因此不再声明兼容
+缺少这一访问检查的 0.2.x。这不是自动支持所有未来版本的承诺；改动 Harness API 后，应先在目标版本验证，再调整版本范围。
 
 ### dsh：bundle 和页面插件声明
 

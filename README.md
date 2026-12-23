@@ -10,6 +10,7 @@ Harness restarts.
 ## 安装 / Install
 
 在 Harness 的插件市场里搜索 `dsh-deepseek-chat-panel`，安装并启用，然后重启 `dsh web`。
+需要 DeepSeek Harness `^0.3.0-rc.4`（当前按 0.3.0-rc.4 验证，不再兼容更早的 0.2.x）。
 也可以走命令行：
 
 ```bash
@@ -72,6 +73,9 @@ dsh plugin --profile web add "D:\MyCodes\test\deepseek\dsh-deepseek-chat"
 独立开发代理也使用后者。Host 把凭据保存为待同步状态，再在下次文档加载时注入脚本，写入代理页面的
 `localStorage`，对应 `userToken` 和 `__appKit_userInfo` 两个键。同步导入不直接修改 Cookie 罐；
 之后网页访问 DeepSeek 时会像正常登录一样使用凭据。
+
+Harness 同源的状态和同步路由注册时都显式声明 `auth: 'required'`，只允许已登录 Harness 的页面调用；
+未登录或其他网页发起的请求由 Harness 拒绝，不会读取代理地址，也不会把凭据加入同步队列。
 
 同步接口不提供凭据读取功能。凭据会以明文出现在代理页面的 `localStorage` 和待确认的
 `pending-sync.json` 中。注入脚本成功写入 `localStorage` 后，会向 `POST /__ds/sync/ack` 提交随机的

@@ -11,7 +11,7 @@ import { Readable } from 'node:stream';
 import test from 'node:test';
 import zlib from 'node:zlib';
 import { createDeepSeekProxy } from '../src/proxy.js';
-import { createSyncHandler } from '../src/host-routes.js';
+import { createSyncHandler, registerHostRoutes } from '../src/host-routes.js';
 import { LoginStore } from '../src/login-store.js';
 import { readDevProxyConfig } from '../scripts/dev-proxy.mjs';
 
@@ -131,6 +131,29 @@ test('Host同源同步handler共享校验、限制请求体和拒绝外站来源
   assert.equal((await requestLocal(url, { method: 'POST', body: 'a'.repeat(65537) })).status, 413);
   assert.equal((await requestLocal(url, { method: 'POST', body: 'demo', headers: { origin: 'https://outside.example' } })).status, 403);
   assert.equal((await requestLocal(url, { method: 'DELETE' })).status, 405);
+});
+
+test('Harness同源路由显式要求访问认证', () => {
+  const registered = [];
+  const scope = {
+    effect: (effect) => effect(),
+    webServer: {
+      register: (route) => {
+        registered.push(route);
+        return () => {};
+      },
+    },
+  };
+  registerHostRoutes(scope, {}, () => {});
+  assert.deepEqual(
+    registered.map(({ path, auth }) => ({ path, auth })),
+    [
+      { path: '/plugins/deepseek-chat/status', auth: 'required' },
+      { path: '/plugins/deepseek-chat/sync', auth: 'required' },
+    ],
+  );
+  assert.equal(typeof registered[0].resource, 'function');
+  assert.equal(typeof registered[1].handler, 'function');
 });
 
 test('开发配置严格校验CLI，支持0并覆盖环境端口', () => {
